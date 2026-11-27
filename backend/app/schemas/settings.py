@@ -17,7 +17,6 @@ class SettingsUpdateRequest(BaseModel):
     similarity_threshold: Optional[float] = None
     google_drive_folder_id: Optional[str] = None
     ai_tone: Optional[str] = "professional" # professional, friendly, concise
-    n8n_webhook_url: Optional[str] = None
 
 class SettingsResponse(BaseModel):
     llm_provider: str = "claude"
@@ -39,7 +38,6 @@ class SettingsResponse(BaseModel):
     similarity_threshold: float
     vector_store_type: str = "ChromaDB"
     vector_count: int = 0
-    n8n_webhook_url: Optional[str] = None
     ai_tone: str = "professional"
 
 class DashboardStatsResponse(BaseModel):

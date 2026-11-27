@@ -80,9 +80,6 @@ class Settings(BaseSettings):
     GMAIL_AUTO_POLL: bool = Field(default=True, env="GMAIL_AUTO_POLL")
     GMAIL_POLL_INTERVAL_SECONDS: int = Field(default=60, env="GMAIL_POLL_INTERVAL_SECONDS")
 
-    # n8n Settings
-    N8N_WEBHOOK_URL: Optional[str] = Field(default=None, env="N8N_WEBHOOK_URL")
-
     class Config:
         env_file = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), ".env")
         extra = "allow"

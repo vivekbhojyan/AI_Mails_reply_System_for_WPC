@@ -18,7 +18,6 @@ export const SettingsPage: React.FC = () => {
   const [topK, setTopK] = useState(4);
   const [threshold, setThreshold] = useState(0.65);
   const [driveFolderId, setDriveFolderId] = useState('');
-  const [n8nUrl, setN8nUrl] = useState('');
   const [message, setMessage] = useState<string | null>(null);
 
   const loadSettings = async () => {
@@ -32,7 +31,6 @@ export const SettingsPage: React.FC = () => {
       setTopK(data.top_k);
       setThreshold(data.similarity_threshold);
       setDriveFolderId(data.google_drive_folder_id || '');
-      setN8nUrl(data.n8n_webhook_url || '');
     } catch (e) {
       console.error(e);
     } finally {
@@ -54,8 +52,7 @@ export const SettingsPage: React.FC = () => {
         chunk_overlap: chunkOverlap,
         top_k: topK,
         similarity_threshold: threshold,
-        google_drive_folder_id: driveFolderId || undefined,
-        n8n_webhook_url: n8nUrl || undefined
+        google_drive_folder_id: driveFolderId || undefined
       };
       if (claudeKeyInput.trim()) {
         payload.anthropic_api_key = claudeKeyInput.trim();
@@ -102,7 +99,7 @@ export const SettingsPage: React.FC = () => {
       <div>
         <h1 className="text-2xl font-bold text-slate-900 tracking-tight">System & Integration Settings</h1>
         <p className="text-sm text-slate-500 mt-1">
-          Configure Google OAuth, OpenAI GPT models, ChromaDB RAG chunking parameters, and n8n orchestration
+          Configure Google OAuth, Claude &amp; Gemini models, and ChromaDB RAG chunking parameters
         </p>
       </div>
 

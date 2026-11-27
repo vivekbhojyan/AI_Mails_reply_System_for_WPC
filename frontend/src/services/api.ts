@@ -140,7 +140,6 @@ export interface SettingsData {
   similarity_threshold: number;
   vector_store_type: string;
   vector_count: number;
-  n8n_webhook_url?: string;
   ai_tone: string;
 }
 

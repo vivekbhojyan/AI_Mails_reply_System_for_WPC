@@ -38,7 +38,6 @@ async def get_settings():
         similarity_threshold=settings.SIMILARITY_THRESHOLD,
         vector_store_type="ChromaDB",
         vector_count=rag_pipeline.vector_store.count(),
-        n8n_webhook_url=settings.N8N_WEBHOOK_URL,
         ai_tone="professional"
     )
 
@@ -96,7 +95,5 @@ async def update_settings(payload: SettingsUpdateRequest):
         settings.SIMILARITY_THRESHOLD = payload.similarity_threshold
     if payload.google_drive_folder_id:
         settings.GOOGLE_DRIVE_FOLDER_ID = payload.google_drive_folder_id
-    if payload.n8n_webhook_url:
-        settings.N8N_WEBHOOK_URL = payload.n8n_webhook_url
 
     return await get_settings()
