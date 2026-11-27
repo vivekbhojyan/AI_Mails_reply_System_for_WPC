@@ -1,0 +1,277 @@
+{
+  "name": "TechNova Gmail Assistant with Drive RAG Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "q": "is:unread -in:spam -in:trash -in:sent"
+        }
+      },
+      "id": "node-gmail-trigger",
+      "name": "Gmail Trigger (New Unread Email)",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.from.value[0].address }}",
+              "operation": "notContains",
+              "value2": "no-reply"
+            },
+            {
+              "value1": "={{ $json.from.value[0].address }}",
+              "operation": "notContains",
+              "value2": "mailer-daemon"
+            }
+          ]
+        }
+      },
+      "id": "node-filter-emails",
+      "name": "Filter Automated & Spam Emails",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "message_id",
+              "value": "={{ $json.id }}"
+            },
+            {
+              "name": "thread_id",
+              "value": "={{ $json.threadId }}"
+            },
+            {
+              "name": "sender",
+              "value": "={{ $json.from.value[0].address }}"
+            },
+            {
+              "name": "sender_name",
+              "value": "={{ $json.from.value[0].name || $json.from.value[0].address.split('@')[0] }}"
+            },
+            {
+              "name": "subject",
+              "value": "={{ $json.subject }}"
+            },
+            {
+              "name": "body",
+              "value": "={{ $json.text || $json.snippet }}"
+            }
+          ],
+          "boolean": [
+            {
+              "name": "auto_create_draft",
+              "value": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-extract-info",
+      "name": "Format Email Payload",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [
+        680,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:8000/api/assistant/process-email",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "message_id",
+              "value": "={{ $json.message_id }}"
+            },
+            {
+              "name": "thread_id",
+              "value": "={{ $json.thread_id }}"
+            },
+            {
+              "name": "sender",
+              "value": "={{ $json.sender }}"
+            },
+            {
+              "name": "sender_name",
+              "value": "={{ $json.sender_name }}"
+            },
+            {
+              "name": "subject",
+              "value": "={{ $json.subject }}"
+            },
+            {
+              "name": "body",
+              "value": "={{ $json.body }}"
+            },
+            {
+              "name": "auto_create_draft",
+              "value": true
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "node-fastapi-rag",
+      "name": "FastAPI RAG Pipeline & Draft Creation",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        900,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.email.status === 'review_required' }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "node-check-review",
+      "name": "Requires Human Review?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "audit_status",
+              "value": "Escalated for human review: {{ $json.email.analysis.review_reason }}"
+            }
+          ]
+        }
+      },
+      "id": "node-log-review",
+      "name": "Log Human Escalation Alert",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "audit_status",
+              "value": "Draft successfully created in thread {{ $json.email.thread_id }}"
+            }
+          ]
+        }
+      },
+      "id": "node-log-success",
+      "name": "Log Draft Generated Successfully",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        360
+      ]
+    }
+  ],
+  "connections": {
+    "Gmail Trigger (New Unread Email)": {
+      "main": [
+        [
+          {
+            "node": "Filter Automated & Spam Emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Automated & Spam Emails": {
+      "main": [
+        [
+          {
+            "node": "Format Email Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Email Payload": {
+      "main": [
+        [
+          {
+            "node": "FastAPI RAG Pipeline & Draft Creation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FastAPI RAG Pipeline & Draft Creation": {
+      "main": [
+        [
+          {
+            "node": "Requires Human Review?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Requires Human Review?": {
+      "main": [
+        [
+          {
+            "node": "Log Human Escalation Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Draft Generated Successfully",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {}
+}
