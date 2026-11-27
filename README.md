@@ -6,7 +6,7 @@ An enterprise-grade, full-stack AI Gmail Assistant that monitors incoming custom
 
 ---
 
-## 🚀 Key Capabilities
+##  Key Capabilities
 
 - **Google OAuth 2.0 Integration**: Secure Google authentication with minimal required scopes (`gmail.readonly`, `gmail.compose`, `gmail.modify`, `drive.readonly`).
 - **Google Drive Knowledge Base**: Incremental synchronization of PDF documents, checksum change detection, automatic vector updates for modified PDFs, and vector removal for deleted files.
@@ -35,7 +35,7 @@ An enterprise-grade, full-stack AI Gmail Assistant that monitors incoming custom
 
 ---
 
-## 📁 Project Architecture
+##  Project Architecture
 
 ```
 internship1/
@@ -102,7 +102,7 @@ internship1/
 
 ---
 
-## ⚙️ Quick Start Guide
+##  Quick Start Guide
 
 ### 1. Prerequisites
 - Python 3.11+
@@ -173,7 +173,7 @@ cd backend
 
 ---
 
-## 🐳 Docker Deployment
+##  Docker Deployment
 
 To launch the complete stack with persistent MongoDB and ChromaDB volumes:
 
@@ -187,7 +187,7 @@ docker compose up -d --build
 
 ---
 
-## 🔒 Security Best Practices
+##  Security Best Practices
 - OAuth 2.0 tokens are encrypted and stored server-side; tokens are never exposed to the frontend.
 - Strict prompt injection filtering treats email bodies as untrusted data.
 - Gmail Draft creation associates with the original thread ID while preserving manual control over sending.
