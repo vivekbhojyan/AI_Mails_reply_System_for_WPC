@@ -113,6 +113,70 @@ class DraftService:
 
         return draft_record
 
+    async def update_draft(
+        self,
+        draft_id: str,
+        response_body: str,
+        subject: Optional[str] = None
+    ) -> Dict[str, Any]:
+        """
+        Updates the draft content in the database and syncs the updated MIME message to Gmail API.
+        """
+        drafts_coll = db.get_collection("generated_drafts")
+        processed_emails_coll = db.get_collection("processed_emails")
+
+        draft = await self.get_draft_by_id(draft_id)
+        if not draft:
+            raise ValueError(f"Draft {draft_id} not found")
+        if draft.get("is_sent"):
+            raise ValueError("Cannot edit a draft that has already been sent")
+
+        new_subject = subject.strip() if subject and subject.strip() else draft.get("subject", "")
+        gmail_client = await gmail_service.get_client()
+
+        if gmail_client and not draft_id.startswith("local_draft_"):
+            try:
+                mime_message = MIMEText(response_body, "plain", "utf-8")
+                mime_message["To"] = draft.get("recipient", "")
+                mime_message["Subject"] = new_subject
+
+                raw_b64 = base64.urlsafe_b64encode(mime_message.as_bytes()).decode("utf-8")
+                draft_body: Dict[str, Any] = {"message": {"raw": raw_b64}}
+                if draft.get("thread_id"):
+                    draft_body["message"]["threadId"] = draft["thread_id"]
+
+                gmail_client.users().drafts().update(
+                    userId="me",
+                    id=draft_id,
+                    body=draft_body
+                ).execute()
+                logger.info(f"Updated Gmail draft {draft_id}")
+            except Exception as e:
+                logger.error(f"Failed to update draft via Gmail API: {e}")
+
+        now = datetime.utcnow()
+        await drafts_coll.update_one(
+            {"$or": [{"draft_id": draft_id}, {"_id": draft_id}]},
+            {"$set": {
+                "response_body": response_body,
+                "subject": new_subject,
+                "updated_at": now
+            }}
+        )
+
+        if draft.get("message_id"):
+            await processed_emails_coll.update_one(
+                {"message_id": draft["message_id"]},
+                {"$set": {
+                    "generated_response.response": response_body,
+                    "generated_response.subject": new_subject,
+                    "updated_at": now
+                }}
+            )
+
+        updated = await self.get_draft_by_id(draft_id)
+        return updated
+
     async def send_draft(self, draft_id: str) -> Dict[str, Any]:
         """
         Sends the draft via Gmail API (or marks simulated draft as sent).

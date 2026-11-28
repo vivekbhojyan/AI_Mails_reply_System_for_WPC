@@ -7,7 +7,10 @@ import {
   RefreshCw, 
   ExternalLink,
   Clock,
-  Sparkles
+  Sparkles,
+  Pencil,
+  Save,
+  X
 } from 'lucide-react';
 import { 
   getDashboardStats, 
@@ -16,6 +19,7 @@ import {
   syncGmail, 
   syncKnowledgeBase, 
   sendDraft,
+  updateDraft,
   markEmailRead,
   DashboardStats, 
   ProcessedEmail,
@@ -33,6 +37,9 @@ export const DashboardPage: React.FC<{ onOpenSimulate?: () => void }> = () => {
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [selectedEmail, setSelectedEmail] = useState<ProcessedEmail | null>(null);
   const [activeFilter, setActiveFilter] = useState<'all' | 'sent' | 'drafts' | 'failed'>('all');
+  const [editingDraftId, setEditingDraftId] = useState<string | null>(null);
+  const [draftEditText, setDraftEditText] = useState('');
+  const [savingDraft, setSavingDraft] = useState(false);
 
   const fetchData = async (silent = false) => {
     try {
@@ -112,8 +119,29 @@ export const DashboardPage: React.FC<{ onOpenSimulate?: () => void }> = () => {
     }
   };
 
+  const handleSaveDraft = async (draftId: string) => {
+    setSavingDraft(true);
+    setActionMessage(null);
+    try {
+      await updateDraft(draftId, { response_body: draftEditText });
+      setEditingDraftId(null);
+      setActionMessage('Draft saved! Ready to send.');
+      await fetchData(true);
+      setSelectedEmail(prev =>
+        prev && prev.generated_response
+          ? { ...prev, generated_response: { ...prev.generated_response, response: draftEditText } }
+          : prev
+      );
+    } catch (err: any) {
+      setActionMessage('Failed to save draft changes.');
+    } finally {
+      setSavingDraft(false);
+    }
+  };
+
   const handleSelectEmail = async (email: ProcessedEmail) => {
     setSelectedEmail(email);
+    setEditingDraftId(null);
     if (!email.is_read) {
       // Mark as read locally and on backend
       setEmails(prev => prev.map(item => item.message_id === email.message_id ? { ...item, is_read: true } : item));
@@ -381,19 +409,61 @@ export const DashboardPage: React.FC<{ onOpenSimulate?: () => void }> = () => {
                             <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
                             <span>AI Generated Response</span>
                           </span>
-                          {isSent ? (
-                            <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded text-xs font-medium">Sent</span>
-                          ) : (
-                            <span className="px-2 py-0.5 bg-amber-100 text-amber-800 rounded text-xs font-medium">Review & Send</span>
-                          )}
+                          <div className="flex items-center space-x-2">
+                            {!isSent && draftId && editingDraftId !== draftId && (
+                              <button
+                                onClick={() => {
+                                  setEditingDraftId(draftId);
+                                  setDraftEditText(responseText || '');
+                                }}
+                                className="inline-flex items-center space-x-1 px-2 py-0.5 border border-indigo-200 bg-white hover:bg-indigo-50 text-indigo-700 rounded text-xs font-medium"
+                              >
+                                <Pencil className="w-3 h-3" />
+                                <span>Edit</span>
+                              </button>
+                            )}
+                            {isSent ? (
+                              <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded text-xs font-medium">Sent</span>
+                            ) : (
+                              <span className="px-2 py-0.5 bg-amber-100 text-amber-800 rounded text-xs font-medium">Review & Send</span>
+                            )}
+                          </div>
                         </div>
 
-                        <div className="bg-white p-3 rounded border border-indigo-100 text-xs text-slate-800 whitespace-pre-wrap font-sans max-h-48 overflow-y-auto">
-                          {responseText}
-                        </div>
+                        {editingDraftId === draftId ? (
+                          <div className="space-y-2">
+                            <textarea
+                              value={draftEditText}
+                              onChange={(e) => setDraftEditText(e.target.value)}
+                              rows={8}
+                              className="w-full p-3 rounded border border-indigo-300 bg-white text-xs text-slate-800 font-sans focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                            />
+                            <div className="flex items-center justify-end space-x-2">
+                              <button
+                                onClick={() => setEditingDraftId(null)}
+                                className="inline-flex items-center space-x-1 px-3 py-1.5 border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 rounded-lg text-xs font-medium"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                                <span>Cancel</span>
+                              </button>
+                              <button
+                                onClick={() => handleSaveDraft(draftId!)}
+                                disabled={savingDraft}
+                                className="inline-flex items-center space-x-1 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold"
+                              >
+                                <Save className="w-3.5 h-3.5" />
+                                <span>{savingDraft ? 'Saving...' : 'Save Draft'}</span>
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="bg-white p-3 rounded border border-indigo-100 text-xs text-slate-800 whitespace-pre-wrap font-sans max-h-48 overflow-y-auto">
+                            {responseText}
+                          </div>
+                        )}
 
                         {/* One-Click Send Button */}
-                        {!isSent && draftId && (
+                        {!isSent && draftId && editingDraftId !== draftId && (
                           <button
                             onClick={() => handleSendDraft(draftId)}
                             disabled={sendingDraftId === draftId}

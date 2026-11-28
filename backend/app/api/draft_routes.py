@@ -1,6 +1,7 @@
 import logging
 from typing import Optional
 from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel
 from app.services.draft_service import draft_service
 from app.services.assistant_service import assistant_service
 from app.services.response_generator import response_generator
@@ -76,6 +77,26 @@ async def regenerate_draft(draft_id: str):
         "new_response": new_response.response,
         "sources": [s.dict() for s in new_response.sources]
     }
+
+class DraftUpdateRequest(BaseModel):
+    response_body: str
+    subject: Optional[str] = None
+
+@router.put("/{draft_id}")
+async def update_draft(draft_id: str, payload: DraftUpdateRequest):
+    """Updates the text (and optional subject) of an existing draft."""
+    try:
+        updated = await draft_service.update_draft(
+            draft_id=draft_id,
+            response_body=payload.response_body,
+            subject=payload.subject
+        )
+        return {"success": True, "draft": updated}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.error(f"Error updating draft {draft_id}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 @router.post("/{draft_id}/send")
 async def send_draft_one_click(draft_id: str):

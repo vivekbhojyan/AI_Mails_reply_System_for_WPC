@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { FileText, Send, RotateCcw, Copy, Check, AlertCircle } from 'lucide-react';
-import { getDrafts, regenerateDraft, sendDraft, DraftItem } from '../services/api';
+import { FileText, Send, RotateCcw, Copy, Check, AlertCircle, Pencil, Save, X } from 'lucide-react';
+import { getDrafts, regenerateDraft, updateDraft, sendDraft, DraftItem } from '../services/api';
 
 export const DraftsPage: React.FC = () => {
   const [drafts, setDrafts] = useState<DraftItem[]>([]);
@@ -8,6 +8,10 @@ export const DraftsPage: React.FC = () => {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [regeneratingId, setRegeneratingId] = useState<string | null>(null);
   const [sendingId, setSendingId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editSubject, setEditSubject] = useState('');
+  const [editBody, setEditBody] = useState('');
+  const [savingId, setSavingId] = useState<string | null>(null);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
 
   const loadDrafts = async () => {
@@ -43,6 +47,21 @@ export const DraftsPage: React.FC = () => {
       setFeedbackMessage('Failed to regenerate draft.');
     } finally {
       setRegeneratingId(null);
+    }
+  };
+
+  const handleSaveEdit = async (draftId: string) => {
+    setSavingId(draftId);
+    setFeedbackMessage(null);
+    try {
+      await updateDraft(draftId, { response_body: editBody, subject: editSubject });
+      setEditingId(null);
+      setFeedbackMessage('Draft updated successfully.');
+      await loadDrafts();
+    } catch (e) {
+      setFeedbackMessage('Failed to save draft changes.');
+    } finally {
+      setSavingId(null);
     }
   };
 
@@ -114,6 +133,20 @@ export const DraftsPage: React.FC = () => {
                 </div>
 
                 <div className="flex items-center space-x-2">
+                  {!d.is_sent && editingId !== d.draft_id && (
+                    <button
+                      onClick={() => {
+                        setEditingId(d.draft_id);
+                        setEditSubject(d.subject);
+                        setEditBody(d.response_body);
+                      }}
+                      className="inline-flex items-center space-x-1 px-2.5 py-1.5 border border-indigo-200 bg-indigo-50/50 rounded text-xs font-medium text-indigo-700 hover:bg-indigo-100"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                      <span>Edit</span>
+                    </button>
+                  )}
+
                   <button
                     onClick={() => handleCopy(d.draft_id, d.response_body)}
                     className="inline-flex items-center space-x-1 px-2.5 py-1.5 border border-slate-200 rounded text-xs font-medium text-slate-600 hover:bg-slate-100"
@@ -147,9 +180,49 @@ export const DraftsPage: React.FC = () => {
 
               {/* Draft Content */}
               <div className="p-5 space-y-3">
-                <div className="bg-slate-50 p-4 rounded-lg border border-slate-200 text-xs text-slate-800 whitespace-pre-wrap font-sans leading-relaxed">
-                  {d.response_body}
-                </div>
+                {editingId === d.draft_id ? (
+                  <div className="space-y-3">
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-600 mb-1">Subject</label>
+                      <input
+                        type="text"
+                        value={editSubject}
+                        onChange={(e) => setEditSubject(e.target.value)}
+                        className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-600 mb-1">Reply Body</label>
+                      <textarea
+                        value={editBody}
+                        onChange={(e) => setEditBody(e.target.value)}
+                        rows={10}
+                        className="w-full p-3 border border-slate-300 rounded-lg text-xs text-slate-800 font-sans leading-relaxed focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                      />
+                    </div>
+                    <div className="flex items-center justify-end space-x-2">
+                      <button
+                        onClick={() => setEditingId(null)}
+                        className="inline-flex items-center space-x-1 px-3 py-1.5 border border-slate-200 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-50"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                        <span>Cancel</span>
+                      </button>
+                      <button
+                        onClick={() => handleSaveEdit(d.draft_id)}
+                        disabled={savingId === d.draft_id}
+                        className="inline-flex items-center space-x-1 px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold"
+                      >
+                        <Save className="w-3.5 h-3.5" />
+                        <span>{savingId === d.draft_id ? 'Saving...' : 'Save Changes'}</span>
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="bg-slate-50 p-4 rounded-lg border border-slate-200 text-xs text-slate-800 whitespace-pre-wrap font-sans leading-relaxed">
+                    {d.response_body}
+                  </div>
+                )}
 
                 {/* Sources if present */}
                 {d.sources && d.sources.length > 0 && (

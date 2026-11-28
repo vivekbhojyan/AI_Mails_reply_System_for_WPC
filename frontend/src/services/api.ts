@@ -194,6 +194,14 @@ export const regenerateDraft = async (draftId: string): Promise<any> => {
   return data;
 };
 
+export const updateDraft = async (
+  draftId: string,
+  payload: { response_body: string; subject?: string }
+): Promise<{ success: boolean; draft: DraftItem }> => {
+  const { data } = await api.put(`/drafts/${draftId}`, payload);
+  return data;
+};
+
 export const sendDraft = async (draftId: string): Promise<any> => {
   const { data } = await api.post(`/drafts/${draftId}/send`);
   return data;
