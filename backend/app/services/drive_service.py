@@ -151,6 +151,8 @@ class DriveService:
             if d_id and d_id not in drive_file_ids:
                 # File deleted from Drive: purge vectors and mark in DB
                 rag_pipeline.vector_store.delete_by_drive_file_id(d_id)
+                if doc.get("source"):
+                    rag_pipeline.vector_store.delete_by_source(doc["source"])
                 await docs_collection.delete_one({"_id": doc["_id"]})
                 deleted_count += 1
                 logger.info(f"Removed deleted Drive file from vector store: {doc.get('name')}")

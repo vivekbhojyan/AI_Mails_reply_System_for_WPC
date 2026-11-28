@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { BookOpen, Layers, CheckCircle2, Trash2, ExternalLink } from 'lucide-react';
-import { getDocuments, syncKnowledgeBase, deleteDocument, DocumentItem } from '../services/api';
+import { BookOpen, Layers, CheckCircle2, ExternalLink } from 'lucide-react';
+import { getDocuments, syncKnowledgeBase, DocumentItem } from '../services/api';
 
 export const KnowledgeBasePage: React.FC = () => {
   const [docs, setDocs] = useState<DocumentItem[]>([]);
@@ -49,17 +49,6 @@ export const KnowledgeBasePage: React.FC = () => {
     }
   };
 
-  const handleDelete = async (fileId: string) => {
-    if (!confirm('Are you sure you want to remove this document from the AI knowledge base?')) return;
-    try {
-      await deleteDocument(fileId);
-      setMessage(`Document removed from vector database.`);
-      await loadData();
-    } catch (err: any) {
-      setMessage('Failed to delete document.');
-    }
-  };
-
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       
@@ -68,7 +57,7 @@ export const KnowledgeBasePage: React.FC = () => {
         <div>
           <h1 className="text-xl font-bold text-slate-900 tracking-tight">Update Knowledge Base</h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            PDFs indexed in ChromaDB for answering customer emails accurately
+            Add or remove PDFs in Google Drive, then click Sync to update ChromaDB
           </p>
         </div>
 
@@ -143,16 +132,6 @@ export const KnowledgeBasePage: React.FC = () => {
                       </span>
                     </div>
                   </div>
-                </div>
-
-                <div className="flex items-center space-x-2">
-                  <button
-                    onClick={() => handleDelete(doc.file_id)}
-                    className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors"
-                    title="Remove document"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
                 </div>
               </div>
             ))}
