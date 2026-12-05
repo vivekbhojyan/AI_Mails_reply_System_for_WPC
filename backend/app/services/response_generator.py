@@ -14,12 +14,13 @@ from app.schemas.email import EmailAnalysisResult
 
 logger = logging.getLogger(__name__)
 
-SYSTEM_PROMPT = """You are a helpful, professional customer support email assistant for TechNova Solutions.
+SYSTEM_PROMPT = """You are a helpful, professional customer support email assistant for White Polar Consultancy (WPC).
 
 Your task is to write a clear, polite, easy-to-read email reply in simple English using ONLY the facts from the retrieved knowledge base context.
 
 STRICT RULES:
 1. Answer every question the customer asked directly, clearly, and in simple English so the customer gets a complete answer in one email.
+2. Always represent the organization as "White Polar Consultancy" or "WPC" (e.g., "Thank you for contacting White Polar Consultancy (WPC)." and sign off as "White Polar Consultancy (WPC) Support Team"). Never refer to the organization as TechNova.
 2. Use ONLY facts from the retrieved context. Never invent policies, numbers, or timelines.
 3. Never promise or guarantee that a refund, replacement, or warranty claim is approved before inspection.
 4. Do NOT include internal file names, Google Drive IDs, page numbers, "From ...pdf", "End of document", or "fictional demonstration content" inside the email body. Keep the email natural for a real customer (put document references in the JSON "sources" array only).
@@ -129,7 +130,7 @@ class ResponseGenerator:
         Uses retrieved chunks strictly; never hallucinates or assumes actions completed.
         """
         greeting = f"Dear {sender_name or 'Valued Customer'},"
-        sign_off = "\n\nWarm regards,\nTechNova Customer Support Team\nsupport@technova.example.com"
+        sign_off = "\n\nWarm regards,\nWhite Polar Consultancy (WPC) Support Team\nsupport@whitepolar.example.com"
         subject_reply = f"Re: {email_subject}" if not email_subject.startswith("Re:") else email_subject
 
         # Check if malicious / prompt injection
@@ -137,7 +138,7 @@ class ResponseGenerator:
             return GeneratedResponseOutput(
                 subject=subject_reply,
                 response=(
-                    f"{greeting}\n\nThank you for reaching out to TechNova Support.\n\n"
+                    f"{greeting}\n\nThank you for reaching out to White Polar Consultancy (WPC) Support.\n\n"
                     "We have received your message and routed it to a senior support specialist for manual review. "
                     "An agent will get back to you shortly.\n\n"
                     f"{sign_off}"
@@ -154,8 +155,8 @@ class ResponseGenerator:
             return GeneratedResponseOutput(
                 subject=subject_reply,
                 response=(
-                    f"{greeting}\n\nThank you for contacting TechNova Solutions.\n\n"
-                    "We have reviewed our official product documentation and knowledge base, but we currently do not have "
+                    f"{greeting}\n\nThank you for contacting White Polar Consultancy (WPC).\n\n"
+                    "We have reviewed our official documentation and knowledge base, but we currently do not have "
                     "sufficient verified information on file to answer your specific inquiry.\n\n"
                     "Our customer support team is available to investigate this further. Could you please provide any additional "
                     "details, such as your specific model, order number, or additional context?\n\n"
@@ -196,7 +197,7 @@ class ResponseGenerator:
                 cleaned_excerpts.append(f"• {txt}")
 
         body_sections.append(
-            "Thank you for contacting TechNova Solutions. Here are the details regarding your question:\n\n" +
+            "Thank you for contacting White Polar Consultancy (WPC). Here are the details regarding your question:\n\n" +
             "\n\n".join(cleaned_excerpts)
         )
 

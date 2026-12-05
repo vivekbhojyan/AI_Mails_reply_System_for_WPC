@@ -55,7 +55,7 @@ class AssistantService:
             "internet_message_id": internet_message_id or message_id,
             "sender": sender,
             "sender_name": clean_sender_name,
-            "recipient": recipient or "support@technova.example.com",
+            "recipient": recipient or "support@whitepolar.example.com",
             "subject": subject,
             "body": body,
             "snippet": body[:180] if body else "",

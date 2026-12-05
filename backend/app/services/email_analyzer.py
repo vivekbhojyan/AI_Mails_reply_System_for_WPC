@@ -93,8 +93,8 @@ class EmailAnalyzer:
         sender_name: str = ""
     ) -> EmailAnalysisResult:
         """
-        Robust heuristic fallback when OpenAI API key is not yet configured.
-        Parses intent, multiple questions, and TechNova entities.
+        Robust heuristic fallback when LLM API key is not yet configured.
+        Parses intent, multiple questions, and White Polar Consultancy (WPC) entities.
         """
         combined = f"{subject}\n{body}".strip()
         combined_lower = combined.lower()
@@ -173,7 +173,7 @@ class EmailAnalyzer:
         elif any(w in combined_lower for w in ["unrelated", "weather", "recipe", "medical", "movie", "poem"]):
             intent = "unsupported_inquiry"
             requires_review = True
-            review_reason = "Inquiry is unrelated to TechNova products and services"
+            review_reason = "Inquiry is unrelated to White Polar Consultancy (WPC) products and services"
 
         # Check for high risk / escalation words
         if any(w in combined_lower for w in ["lawyer", "attorney", "sue", "fraud", "scam", "police"]):

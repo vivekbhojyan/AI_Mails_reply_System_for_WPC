@@ -4,7 +4,7 @@ from pydantic_settings import BaseSettings
 from pydantic import Field
 
 class Settings(BaseSettings):
-    PROJECT_NAME: str = "TechNova AI Gmail Assistant"
+    PROJECT_NAME: str = "White Polar Consultancy (WPC) AI Gmail Assistant"
     VERSION: str = "1.0.0"
     API_V1_PREFIX: str = "/api"
     
