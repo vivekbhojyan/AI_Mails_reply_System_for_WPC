@@ -1,4 +1,5 @@
 import os
+import re
 from fastapi import APIRouter
 from app.core.config import settings
 from app.core.database import db
@@ -7,11 +8,29 @@ from app.schemas.settings import SettingsUpdateRequest, SettingsResponse
 
 router = APIRouter(prefix="/settings", tags=["Settings"])
 
+
+def _extract_drive_folder_id(value: str) -> str:
+    """Extracts a Google Drive folder ID from a full Drive URL or returns the raw ID."""
+    cleaned = value.strip()
+    match = re.search(r"/folders/([a-zA-Z0-9_-]+)", cleaned)
+    if match:
+        return match.group(1)
+    id_param = re.search(r"[?&]id=([a-zA-Z0-9_-]+)", cleaned)
+    if id_param:
+        return id_param.group(1)
+    return cleaned
+
+
 @router.get("", response_model=SettingsResponse)
 async def get_settings():
     """Returns application configuration status without exposing secret keys."""
     accounts_coll = db.get_collection("connected_accounts")
     account = await accounts_coll.find_one({"provider": "google"})
+
+    app_settings_coll = db.get_collection("application_settings")
+    saved_settings = await app_settings_coll.find_one({"key": "active_settings"})
+    if saved_settings and saved_settings.get("google_drive_folder_id"):
+        settings.GOOGLE_DRIVE_FOLDER_ID = saved_settings["google_drive_folder_id"]
 
     gemini_configured = bool(settings.GEMINI_API_KEY and not settings.GEMINI_API_KEY.startswith("your_"))
     claude_configured = bool(settings.ANTHROPIC_API_KEY and not settings.ANTHROPIC_API_KEY.startswith("your_"))
@@ -93,7 +112,14 @@ async def update_settings(payload: SettingsUpdateRequest):
         settings.TOP_K = payload.top_k
     if payload.similarity_threshold is not None:
         settings.SIMILARITY_THRESHOLD = payload.similarity_threshold
-    if payload.google_drive_folder_id:
-        settings.GOOGLE_DRIVE_FOLDER_ID = payload.google_drive_folder_id
+    if payload.google_drive_folder_id is not None:
+        folder_id = _extract_drive_folder_id(payload.google_drive_folder_id)
+        settings.GOOGLE_DRIVE_FOLDER_ID = folder_id or None
+        app_settings_coll = db.get_collection("application_settings")
+        await app_settings_coll.update_one(
+            {"key": "active_settings"},
+            {"$set": {"google_drive_folder_id": folder_id}},
+            upsert=True
+        )
 
     return await get_settings()

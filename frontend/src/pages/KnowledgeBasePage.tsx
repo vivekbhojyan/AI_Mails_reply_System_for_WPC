@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { BookOpen, Layers, CheckCircle2, ExternalLink } from 'lucide-react';
-import { getDocuments, syncKnowledgeBase, DocumentItem } from '../services/api';
+import { getDocuments, syncKnowledgeBase, getSettings, DocumentItem } from '../services/api';
 
 export const KnowledgeBasePage: React.FC = () => {
   const [docs, setDocs] = useState<DocumentItem[]>([]);
@@ -8,15 +8,15 @@ export const KnowledgeBasePage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-
-  const driveFolderId = "1BffZ5eaMPmIvS9ZhI-8lBnuSMSKFTBbm";
+  const [driveFolderId, setDriveFolderId] = useState<string>('');
 
   const loadData = async () => {
     try {
       setLoading(true);
-      const res = await getDocuments();
+      const [res, settingsRes] = await Promise.all([getDocuments(), getSettings()]);
       setDocs(res.documents);
       setVectorCount(res.vector_count);
+      setDriveFolderId(settingsRes.google_drive_folder_id || '');
     } catch (e) {
       console.error(e);
     } finally {

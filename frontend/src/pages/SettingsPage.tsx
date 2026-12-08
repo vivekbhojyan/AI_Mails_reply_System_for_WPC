@@ -172,6 +172,31 @@ export const SettingsPage: React.FC = () => {
           </div>
         </div>
 
+        <div className="pt-2 border-t border-slate-100 space-y-2">
+          <label className="block text-xs font-medium text-slate-700">
+            Google Drive Knowledge Base Folder Link or ID
+          </label>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="text"
+              placeholder="https://drive.google.com/drive/folders/... or Folder ID"
+              value={driveFolderId}
+              onChange={(e) => setDriveFolderId(e.target.value)}
+              className="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-xs font-mono focus:ring-2 focus:ring-indigo-500"
+            />
+            <button
+              type="button"
+              onClick={handleSave}
+              className="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-lg transition-colors shrink-0"
+            >
+              Update Drive Link
+            </button>
+          </div>
+          <p className="text-[11px] text-slate-400">
+            Paste the full Google Drive folder URL or just the folder ID. Syncing will pull PDFs from this folder.
+          </p>
+        </div>
+
         <div className="flex items-center justify-end space-x-3">
           {settings?.google_connected ? (
             <button

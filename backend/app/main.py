@@ -20,6 +20,13 @@ async def lifespan(app: FastAPI):
     # Startup actions
     logger.info("Initializing application...")
     await db.connect()
+
+    # Restore saved runtime settings (e.g. updated Google Drive folder ID)
+    app_settings_coll = db.get_collection("application_settings")
+    saved_settings = await app_settings_coll.find_one({"key": "active_settings"})
+    if saved_settings and saved_settings.get("google_drive_folder_id"):
+        settings.GOOGLE_DRIVE_FOLDER_ID = saved_settings["google_drive_folder_id"]
+        logger.info(f"Loaded Google Drive folder ID from DB: {settings.GOOGLE_DRIVE_FOLDER_ID}")
     
     # Ensure data directories exist
     os.makedirs(settings.CHROMA_PERSIST_DIRECTORY, exist_ok=True)
