@@ -34,32 +34,16 @@ async def get_email_details(message_id: str):
 @router.post("/sync")
 async def sync_gmail_inbox(background_tasks: BackgroundTasks):
     """
-    Fetches new incoming unread emails from Gmail and processes them through the RAG assistant.
+    Fetches new incoming emails from Gmail and processes them through the RAG assistant.
     """
     try:
-        incoming = await gmail_service.fetch_incoming_emails(max_results=15)
-        if not incoming:
-            return {"success": True, "message": "No new unread emails found.", "processed_count": 0}
-
-        processed_count = 0
-        for email_item in incoming:
-            msg_id = email_item["message_id"]
-            # Process in background or synchronously
-            await assistant_service.process_email(
-                message_id=msg_id,
-                subject=email_item["subject"],
-                body=email_item["body"],
-                sender=email_item["sender"],
-                sender_name=email_item["sender_name"],
-                recipient=email_item["recipient"],
-                thread_id=email_item["thread_id"],
-                internet_message_id=email_item.get("internet_message_id")
-            )
-            processed_count += 1
+        processed_count = await gmail_service.sync_and_process_unread(max_results=10)
+        if processed_count == 0:
+            return {"success": True, "message": "Inbox is up to date. No new emails found.", "processed_count": 0}
 
         return {
             "success": True,
-            "message": f"Successfully synced and processed {processed_count} emails.",
+            "message": f"Successfully synced and processed {processed_count} new email(s).",
             "processed_count": processed_count
         }
     except Exception as e:

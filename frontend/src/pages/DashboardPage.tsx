@@ -21,6 +21,7 @@ import {
   sendDraft,
   updateDraft,
   markEmailRead,
+  getSettings,
   DashboardStats, 
   ProcessedEmail,
   DraftItem
@@ -83,8 +84,9 @@ export const DashboardPage: React.FC<{ onOpenSimulate?: () => void }> = () => {
     setUpdatingKB(true);
     setActionMessage(null);
     try {
-      // 1. Open Google Drive folder in a new browser tab if configured
-      const driveFolderId = "1BffZ5eaMPmIvS9ZhI-8lBnuSMSKFTBbm";
+      // 1. Fetch current Drive folder ID from settings and open in new tab
+      const currentSettings = await getSettings();
+      const driveFolderId = currentSettings.google_drive_folder_id || "";
       const driveUrl = driveFolderId 
         ? `https://drive.google.com/drive/folders/${driveFolderId}`
         : 'https://drive.google.com/drive';

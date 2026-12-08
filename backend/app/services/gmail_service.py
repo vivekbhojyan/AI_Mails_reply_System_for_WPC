@@ -1,5 +1,6 @@
 import os
 import base64
+import asyncio
 import email
 from email.mime.text import MIMEText
 from email.utils import parseaddr
@@ -17,6 +18,8 @@ logger = logging.getLogger(__name__)
 class GmailService:
     def __init__(self):
         self._service = None
+        self._sync_lock = asyncio.Lock()
+        self._skipped_ids: set = set()
 
     async def get_credentials(self) -> Optional[Credentials]:
         """Loads stored Google OAuth credentials for the connected account."""
@@ -109,12 +112,12 @@ class GmailService:
 
     async def fetch_incoming_emails(
         self,
-        max_results: int = 15,
-        query: str = "is:unread -in:spam -in:trash -in:sent"
+        max_results: int = 10,
+        query: str = "in:inbox -in:spam -in:trash -in:sent -category:promotions -category:social -category:forums newer_than:7d"
     ) -> List[Dict[str, Any]]:
         """
-        Fetches incoming unread emails from Gmail API.
-        Extracts sender, recipient, subject, body, thread_id, etc.
+        Fetches incoming Primary Inbox emails from the last 7 days via Gmail API.
+        Skips already-processed and known automated/no-reply message IDs before downloading payloads.
         """
         client = await self.get_client()
         if not client:
@@ -132,16 +135,20 @@ class GmailService:
             if not messages_meta:
                 return []
 
+            # Filter out in-memory skipped automated IDs first
+            candidate_ids = [m["id"] for m in messages_meta if m["id"] not in self._skipped_ids]
+            if not candidate_ids:
+                return []
+
             # Skip already-processed message IDs before downloading full payloads
             processed_coll = db.get_collection("processed_emails")
             existing_docs = await processed_coll.find(
-                {"message_id": {"$in": [m["id"] for m in messages_meta]}}
+                {"message_id": {"$in": candidate_ids}}
             ).to_list()
             existing_ids = {d.get("message_id") for d in existing_docs}
 
             emails = []
-            for m in messages_meta:
-                msg_id = m["id"]
+            for msg_id in candidate_ids:
                 if msg_id in existing_ids:
                     continue
                 msg = client.users().messages().get(
@@ -162,11 +169,12 @@ class GmailService:
 
                 sender_name, sender_email = parseaddr(from_header)
                 sender_lower = (sender_email or from_header).lower()
-                # Skip automated/no-reply system notifications (e.g., Google Security Alerts)
+                # Skip automated/no-reply system notifications and cache ID so it isn't re-fetched
                 if any(skip in sender_lower for skip in [
                     "no-reply@", "noreply@", "do-not-reply@", "donotreply@",
                     "mailer-daemon@", "postmaster@", "-noreply@"
                 ]):
+                    self._skipped_ids.add(msg_id)
                     logger.debug(f"Skipping automated system email from {sender_lower}")
                     continue
 
@@ -203,37 +211,43 @@ class GmailService:
             logger.error(f"Error getting thread {thread_id}: {e}")
             return None
 
-    async def sync_and_process_unread(self, max_results: int = 15) -> int:
+    async def sync_and_process_unread(self, max_results: int = 10) -> int:
         """
-        Synchronizes new unread emails from Gmail and processes them through the RAG assistant pipeline.
-        Returns the number of processed emails.
+        Synchronizes new emails from Gmail and processes them through the RAG assistant pipeline.
+        Uses a lock to prevent concurrent manual + background syncs.
+        Processes oldest-to-newest so the newest email gets the latest created_at timestamp.
         """
         from app.services.assistant_service import assistant_service
-        try:
-            incoming = await self.fetch_incoming_emails(max_results=max_results)
-            if not incoming:
-                return 0
-
-            processed_count = 0
-            for email_item in incoming:
-                msg_id = email_item["message_id"]
-                await assistant_service.process_email(
-                    message_id=msg_id,
-                    subject=email_item["subject"],
-                    body=email_item["body"],
-                    sender=email_item["sender"],
-                    sender_name=email_item["sender_name"],
-                    recipient=email_item["recipient"],
-                    thread_id=email_item["thread_id"],
-                    internet_message_id=email_item.get("internet_message_id")
-                )
-                processed_count += 1
-
-            if processed_count > 0:
-                logger.info(f"Auto-poll successfully processed {processed_count} new email(s).")
-            return processed_count
-        except Exception as e:
-            logger.debug(f"Gmail sync check skipped or failed: {e}")
+        if self._sync_lock.locked():
+            logger.info("Gmail sync already in progress; skipping duplicate run.")
             return 0
+
+        async with self._sync_lock:
+            try:
+                incoming = await self.fetch_incoming_emails(max_results=max_results)
+                if not incoming:
+                    return 0
+
+                processed_count = 0
+                for email_item in reversed(incoming):
+                    msg_id = email_item["message_id"]
+                    await assistant_service.process_email(
+                        message_id=msg_id,
+                        subject=email_item["subject"],
+                        body=email_item["body"],
+                        sender=email_item["sender"],
+                        sender_name=email_item["sender_name"],
+                        recipient=email_item["recipient"],
+                        thread_id=email_item["thread_id"],
+                        internet_message_id=email_item.get("internet_message_id")
+                    )
+                    processed_count += 1
+
+                if processed_count > 0:
+                    logger.info(f"Synced and processed {processed_count} new email(s).")
+                return processed_count
+            except Exception as e:
+                logger.debug(f"Gmail sync check skipped or failed: {e}")
+                return 0
 
 gmail_service = GmailService()
