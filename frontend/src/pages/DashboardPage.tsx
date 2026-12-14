@@ -84,12 +84,15 @@ export const DashboardPage: React.FC<{ onOpenSimulate?: () => void }> = () => {
     setUpdatingKB(true);
     setActionMessage(null);
     try {
-      // 1. Fetch current Drive folder ID from settings and open in new tab
+      // 1. Fetch current Drive folder ID & connected email from settings and open in new tab
       const currentSettings = await getSettings();
       const driveFolderId = currentSettings.google_drive_folder_id || "";
+      const authParam = currentSettings.google_connected_email
+        ? `?authuser=${encodeURIComponent(currentSettings.google_connected_email)}`
+        : '';
       const driveUrl = driveFolderId 
-        ? `https://drive.google.com/drive/folders/${driveFolderId}`
-        : 'https://drive.google.com/drive';
+        ? `https://drive.google.com/drive/folders/${driveFolderId}${authParam}`
+        : `https://drive.google.com/drive${authParam}`;
       window.open(driveUrl, '_blank');
 
       // 2. Trigger knowledge base sync on backend

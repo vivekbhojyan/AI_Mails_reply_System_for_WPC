@@ -9,6 +9,7 @@ export const KnowledgeBasePage: React.FC = () => {
   const [syncing, setSyncing] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [driveFolderId, setDriveFolderId] = useState<string>('');
+  const [connectedEmail, setConnectedEmail] = useState<string>('');
 
   const loadData = async () => {
     try {
@@ -17,6 +18,7 @@ export const KnowledgeBasePage: React.FC = () => {
       setDocs(res.documents);
       setVectorCount(res.vector_count);
       setDriveFolderId(settingsRes.google_drive_folder_id || '');
+      setConnectedEmail(settingsRes.google_connected_email || '');
     } catch (e) {
       console.error(e);
     } finally {
@@ -29,10 +31,13 @@ export const KnowledgeBasePage: React.FC = () => {
   }, []);
 
   const handleUpdateAndOpenDrive = async () => {
-    // 1. Open Google Drive in new tab
+    // 1. Open Google Drive in new tab under the connected Google account
+    const authParam = connectedEmail
+      ? `?authuser=${encodeURIComponent(connectedEmail)}`
+      : '';
     const driveUrl = driveFolderId 
-      ? `https://drive.google.com/drive/folders/${driveFolderId}`
-      : 'https://drive.google.com/drive';
+      ? `https://drive.google.com/drive/folders/${driveFolderId}${authParam}`
+      : `https://drive.google.com/drive${authParam}`;
     window.open(driveUrl, '_blank');
 
     // 2. Trigger sync
