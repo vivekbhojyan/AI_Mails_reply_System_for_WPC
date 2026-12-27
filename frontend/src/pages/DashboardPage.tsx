@@ -50,9 +50,9 @@ export const DashboardPage: React.FC<{ onOpenSimulate?: () => void }> = () => {
         getEmails(),
         getDrafts()
       ]);
-      setStats(statsData);
-      setEmails(emailsData.emails);
-      setDrafts(draftsData.drafts);
+      setStats(statsData && typeof statsData === 'object' ? statsData : null);
+      setEmails(Array.isArray(emailsData?.emails) ? emailsData.emails : []);
+      setDrafts(Array.isArray(draftsData?.drafts) ? draftsData.drafts : []);
     } catch (e) {
       console.error('Failed to load data:', e);
     } finally {

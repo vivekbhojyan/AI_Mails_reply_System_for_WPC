@@ -15,10 +15,10 @@ export const KnowledgeBasePage: React.FC = () => {
     try {
       setLoading(true);
       const [res, settingsRes] = await Promise.all([getDocuments(), getSettings()]);
-      setDocs(res.documents);
-      setVectorCount(res.vector_count);
-      setDriveFolderId(settingsRes.google_drive_folder_id || '');
-      setConnectedEmail(settingsRes.google_connected_email || '');
+      setDocs(Array.isArray(res?.documents) ? res.documents : []);
+      setVectorCount(typeof res?.vector_count === 'number' ? res.vector_count : 0);
+      setDriveFolderId(settingsRes?.google_drive_folder_id || '');
+      setConnectedEmail(settingsRes?.google_connected_email || '');
     } catch (e) {
       console.error(e);
     } finally {

@@ -18,7 +18,7 @@ export const DraftsPage: React.FC = () => {
     try {
       setLoading(true);
       const res = await getDrafts();
-      setDrafts(res.drafts);
+      setDrafts(Array.isArray(res?.drafts) ? res.drafts : []);
     } catch (e) {
       console.error(e);
     } finally {
