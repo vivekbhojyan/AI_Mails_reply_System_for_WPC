@@ -37,13 +37,13 @@ async def sync_gmail_inbox(background_tasks: BackgroundTasks):
     Fetches new incoming emails from Gmail and processes them through the RAG assistant.
     """
     try:
-        processed_count = await gmail_service.sync_and_process_unread(max_results=10)
+        processed_count = await gmail_service.sync_and_process_unread(max_results=10, wait_for_lock=True)
         if processed_count == 0:
             return {"success": True, "message": "Inbox is up to date. No new emails found.", "processed_count": 0}
 
         return {
             "success": True,
-            "message": f"Successfully synced and processed {processed_count} new email(s).",
+            "message": f"Refreshed and processed {processed_count} new email(s).",
             "processed_count": processed_count
         }
     except Exception as e:

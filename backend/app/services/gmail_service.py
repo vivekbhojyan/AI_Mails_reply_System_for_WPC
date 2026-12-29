@@ -211,14 +211,15 @@ class GmailService:
             logger.error(f"Error getting thread {thread_id}: {e}")
             return None
 
-    async def sync_and_process_unread(self, max_results: int = 10) -> int:
+    async def sync_and_process_unread(self, max_results: int = 10, wait_for_lock: bool = False) -> int:
         """
         Synchronizes new emails from Gmail and processes them through the RAG assistant pipeline.
         Uses a lock to prevent concurrent manual + background syncs.
-        Processes oldest-to-newest so the newest email gets the latest created_at timestamp.
+        When wait_for_lock=True (manual Refresh), waits for any active background sync to finish
+        instead of returning early so the UI always gets the latest emails.
         """
         from app.services.assistant_service import assistant_service
-        if self._sync_lock.locked():
+        if self._sync_lock.locked() and not wait_for_lock:
             logger.info("Gmail sync already in progress; skipping duplicate run.")
             return 0
 

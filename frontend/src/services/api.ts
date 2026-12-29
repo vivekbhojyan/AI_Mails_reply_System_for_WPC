@@ -258,7 +258,7 @@ export const simulateIncomingEmail = async (payload: {
     body: payload.body,
     sender: payload.sender,
     sender_name: payload.sender_name,
-    recipient: 'support@whitepolar.example.com',
+    recipient: 'wpocdemointernal@gmail.com',
     auto_create_draft: payload.auto_create_draft ?? true
   });
   return data;

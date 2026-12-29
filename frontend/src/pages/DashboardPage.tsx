@@ -71,11 +71,11 @@ export const DashboardPage: React.FC<{ onOpenSimulate?: () => void }> = () => {
     setActionMessage(null);
     try {
       const res = await syncGmail();
-      setActionMessage(res.message || 'Gmail sync completed.');
-      await fetchData();
+      setActionMessage(res.message || 'Inbox refreshed.');
     } catch (err: any) {
-      setActionMessage(err?.response?.data?.message || 'Gmail sync check completed.');
+      setActionMessage(err?.response?.data?.message || 'Inbox refresh completed.');
     } finally {
+      await fetchData(true);
       setSyncingGmail(false);
     }
   };
@@ -195,14 +195,14 @@ export const DashboardPage: React.FC<{ onOpenSimulate?: () => void }> = () => {
         </div>
 
         <div className="flex items-center space-x-2.5">
-          {/* Sync Gmail Button */}
+          {/* Refresh Button */}
           <button
             onClick={handleSyncGmail}
             disabled={syncingGmail}
             className="inline-flex items-center space-x-2 px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-medium shadow-sm transition-all"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${syncingGmail ? 'animate-spin' : ''}`} />
-            <span>{syncingGmail ? 'Syncing...' : 'Sync Gmail'}</span>
+            <span>{syncingGmail ? 'Refreshing...' : 'Refresh'}</span>
           </button>
 
           {/* Update Knowledge Base: Opens Drive and syncs */}

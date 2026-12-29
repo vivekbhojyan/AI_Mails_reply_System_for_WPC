@@ -231,6 +231,8 @@ class EmailAnalyzer:
                         ])
                     except Exception as claude_err:
                         logger.warning(f"Claude analyzer failed ({claude_err}); trying Gemini fallback...")
+                        if "authentication_error" in str(claude_err) or "401" in str(claude_err):
+                            self._claude_client = None
                         if self._gemini_client:
                             ai_msg = self._gemini_client.invoke([
                                 SystemMessage(content=system_prompt),
