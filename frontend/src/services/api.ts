@@ -9,12 +9,50 @@ const API_BASE =
   import.meta.env.VITE_API_URL ||
   (isLocalhost ? '/api' : 'https://wpc-82bu.onrender.com/api');
 
+export const AUTH_TOKEN_KEY = 'wpc_auth_token';
+
+export const getAuthToken = (): string | null => {
+  return typeof window !== 'undefined' ? localStorage.getItem(AUTH_TOKEN_KEY) : null;
+};
+
+export const setAuthToken = (token: string): void => {
+  localStorage.setItem(AUTH_TOKEN_KEY, token);
+};
+
+export const clearAuthToken = (): void => {
+  localStorage.removeItem(AUTH_TOKEN_KEY);
+};
+
 export const api = axios.create({
   baseURL: API_BASE,
   headers: {
     'Content-Type': 'application/json',
   },
 });
+
+api.interceptors.request.use((config) => {
+  const token = getAuthToken();
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error?.response?.status === 401 && typeof window !== 'undefined') {
+      const isLoginRequest = error?.config?.url?.includes('/auth/login');
+      if (!isLoginRequest) {
+        clearAuthToken();
+        if (window.location.pathname !== '/login') {
+          window.location.href = '/login';
+        }
+      }
+    }
+    return Promise.reject(error);
+  }
+);
 
 export interface SourceReference {
   document: string;
@@ -216,6 +254,30 @@ export const sendDraft = async (draftId: string): Promise<any> => {
 
 export const markEmailRead = async (messageId: string): Promise<any> => {
   const { data } = await api.post(`/gmail/emails/${messageId}/read`);
+  return data;
+};
+
+export const loginWithPassword = async (password: string): Promise<{ access_token: string; token_type: string }> => {
+  const { data } = await api.post('/auth/login', { password });
+  setAuthToken(data.access_token);
+  return data;
+};
+
+export const verifySession = async (): Promise<{ authenticated: boolean }> => {
+  const { data } = await api.get('/auth/verify');
+  return data;
+};
+
+export const requestPasswordReset = async (): Promise<{ success: boolean; message: string }> => {
+  const { data } = await api.post('/auth/forgot-password');
+  return data;
+};
+
+export const resetPasswordWithOtp = async (
+  otp: string,
+  newPassword: string
+): Promise<{ success: boolean; message: string }> => {
+  const { data } = await api.post('/auth/reset-password', { otp, new_password: newPassword });
   return data;
 };
 

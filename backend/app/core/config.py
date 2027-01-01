@@ -67,6 +67,7 @@ class Settings(BaseSettings):
     
     # Security & CORS
     SECRET_KEY: str = Field(default="tech_nova_gmail_assistant_secure_secret_key_2026", env="SECRET_KEY")
+    APP_PASSWORD: str = Field(default="wpc@2026", env="APP_PASSWORD")
     FRONTEND_URL: str = Field(default="http://localhost:5173", env="FRONTEND_URL")
     BACKEND_URL: str = Field(default="http://localhost:8000", env="BACKEND_URL")
     ALLOWED_ORIGINS: List[str] = [

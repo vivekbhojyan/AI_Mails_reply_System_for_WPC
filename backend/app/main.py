@@ -2,10 +2,11 @@ import os
 import asyncio
 import logging
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.core.database import db
+from app.core.security import require_auth
 from app.services.rag_pipeline import rag_pipeline
 
 # Configure logging
@@ -116,14 +117,14 @@ from app.api.dashboard_routes import router as dashboard_router
 from app.api.settings_routes import router as settings_router
 
 app.include_router(auth_router, prefix=settings.API_V1_PREFIX)
-app.include_router(gmail_router, prefix=settings.API_V1_PREFIX)
-app.include_router(kb_router, prefix=settings.API_V1_PREFIX)
-app.include_router(rag_router, prefix=settings.API_V1_PREFIX)
-app.include_router(assistant_router, prefix=settings.API_V1_PREFIX)
-app.include_router(draft_router, prefix=settings.API_V1_PREFIX)
-app.include_router(history_router, prefix=settings.API_V1_PREFIX)
-app.include_router(dashboard_router, prefix=settings.API_V1_PREFIX)
-app.include_router(settings_router, prefix=settings.API_V1_PREFIX)
+app.include_router(gmail_router, prefix=settings.API_V1_PREFIX, dependencies=[Depends(require_auth)])
+app.include_router(kb_router, prefix=settings.API_V1_PREFIX, dependencies=[Depends(require_auth)])
+app.include_router(rag_router, prefix=settings.API_V1_PREFIX, dependencies=[Depends(require_auth)])
+app.include_router(assistant_router, prefix=settings.API_V1_PREFIX, dependencies=[Depends(require_auth)])
+app.include_router(draft_router, prefix=settings.API_V1_PREFIX, dependencies=[Depends(require_auth)])
+app.include_router(history_router, prefix=settings.API_V1_PREFIX, dependencies=[Depends(require_auth)])
+app.include_router(dashboard_router, prefix=settings.API_V1_PREFIX, dependencies=[Depends(require_auth)])
+app.include_router(settings_router, prefix=settings.API_V1_PREFIX, dependencies=[Depends(require_auth)])
 
 if __name__ == "__main__":
     import uvicorn

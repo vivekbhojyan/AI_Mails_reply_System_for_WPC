@@ -1,18 +1,26 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { 
   Inbox, 
   FileText, 
   BookOpen, 
   Settings, 
   CheckCircle2, 
-  AlertCircle 
+  AlertCircle,
+  LogOut
 } from 'lucide-react';
-import { getAuthStatus, AuthStatus } from '../services/api';
+import { getAuthStatus, clearAuthToken, AuthStatus } from '../services/api';
 
-export const Navbar: React.FC = () => {
+export const Navbar: React.FC<{ onLogout?: () => void }> = ({ onLogout }) => {
   const location = useLocation();
+  const navigate = useNavigate();
   const [auth, setAuth] = useState<AuthStatus | null>(null);
+
+  const handleLogout = () => {
+    clearAuthToken();
+    onLogout?.();
+    navigate('/login', { replace: true });
+  };
 
   useEffect(() => {
     getAuthStatus().then(setAuth).catch(() => setAuth(null));
@@ -84,6 +92,16 @@ export const Navbar: React.FC = () => {
                 </>
               )}
             </Link>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              title="Sign out"
+              className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:text-rose-700 hover:bg-rose-50 border border-slate-200 transition-colors"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Logout</span>
+            </button>
           </div>
         </div>
       </div>
