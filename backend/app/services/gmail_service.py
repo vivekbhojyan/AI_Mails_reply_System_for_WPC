@@ -225,6 +225,14 @@ class GmailService:
 
         async with self._sync_lock:
             try:
+                # Ensure Knowledge Base is populated before processing emails (important after Render restarts)
+                from app.services.rag_pipeline import rag_pipeline
+                if rag_pipeline.vector_store.count() == 0 and settings.GOOGLE_DRIVE_FOLDER_ID:
+                    from app.services.drive_service import drive_service
+                    if await drive_service.get_client():
+                        logger.info("ChromaDB is empty; auto-syncing Google Drive Knowledge Base before processing emails...")
+                        await drive_service.sync_folder(settings.GOOGLE_DRIVE_FOLDER_ID)
+
                 incoming = await self.fetch_incoming_emails(max_results=max_results)
                 if not incoming:
                     return 0

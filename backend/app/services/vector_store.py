@@ -116,29 +116,34 @@ class VectorStoreService:
             metas = results["metadatas"][0] if "metadatas" in results else [{}] * len(docs)
             dists = results["distances"][0] if "distances" in results else [0.0] * len(docs)
 
-            # If using real embeddings (Gemini/OpenAI), standard threshold applies (default 0.65)
+            # If using real embeddings (Gemini/OpenAI), lower floor to 0.50 so short queries still match
             # If using mock deterministic token embeddings, threshold is calibrated to 0.15
             threshold = similarity_threshold if similarity_threshold is not None else settings.SIMILARITY_THRESHOLD
-            effective_threshold = threshold
+            effective_threshold = min(threshold, 0.55)
             if not embedding_service.is_real_client:
                 effective_threshold = min(threshold, 0.15)
 
+            scored_all = []
             for doc_text, meta, dist in zip(docs, metas, dists):
                 # For cosine distance (in [0, 2]), similarity = 1 - (dist / 2)
                 score = max(0.0, 1.0 - (dist / 2.0))
-
-                # Check relevance
+                item = {
+                    "chunk_id": meta.get("chunk_id", ""),
+                    "text": doc_text,
+                    "source": meta.get("source", ""),
+                    "page": int(meta.get("page", 1)),
+                    "drive_file_id": meta.get("drive_file_id", ""),
+                    "document_name": meta.get("document_name", ""),
+                    "score": round(score, 4),
+                    "metadata": meta
+                }
+                scored_all.append(item)
                 if score >= effective_threshold:
-                    matches.append({
-                        "chunk_id": meta.get("chunk_id", ""),
-                        "text": doc_text,
-                        "source": meta.get("source", ""),
-                        "page": int(meta.get("page", 1)),
-                        "drive_file_id": meta.get("drive_file_id", ""),
-                        "document_name": meta.get("document_name", ""),
-                        "score": round(score, 4),
-                        "metadata": meta
-                    })
+                    matches.append(item)
+
+            # Fallback: if threshold filtered out everything, return top 3 closest chunks above 0.40
+            if not matches and scored_all:
+                matches = [m for m in scored_all if m["score"] >= 0.40][:3]
 
         # Sort by score descending
         matches.sort(key=lambda x: x["score"], reverse=True)
