@@ -60,11 +60,15 @@ async def regenerate_draft(draft_id: str):
         retrieved_chunks=retrieved_chunks
     )
 
-    # Update draft in database
+    # Update draft in database, processed_emails, and Gmail
+    await draft_service.update_draft(
+        draft_id=draft_id,
+        response_body=new_response.response,
+        subject=new_response.subject
+    )
     await drafts_coll.update_one(
         {"draft_id": draft_id},
         {"$set": {
-            "response_body": new_response.response,
             "sources": [s.dict() for s in new_response.sources],
             "confidence": new_response.confidence,
             "requires_human_review": new_response.requires_human_review

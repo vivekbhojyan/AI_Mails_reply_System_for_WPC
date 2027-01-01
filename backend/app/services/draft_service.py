@@ -194,7 +194,25 @@ class DraftService:
 
         if gmail_client and not draft_id.startswith("local_draft_"):
             try:
-                # Send existing Gmail draft
+                # Always sync the latest DB draft body/subject to Gmail right before sending
+                mime_message = MIMEText(draft.get("response_body", ""), "plain", "utf-8")
+                mime_message["To"] = draft.get("recipient", "")
+                mime_message["Subject"] = draft.get("subject", "")
+                raw_b64 = base64.urlsafe_b64encode(mime_message.as_bytes()).decode("utf-8")
+                draft_body: Dict[str, Any] = {"message": {"raw": raw_b64}}
+                if draft.get("thread_id"):
+                    draft_body["message"]["threadId"] = draft["thread_id"]
+
+                try:
+                    gmail_client.users().drafts().update(
+                        userId="me",
+                        id=draft_id,
+                        body=draft_body
+                    ).execute()
+                except Exception as update_err:
+                    logger.warning(f"Could not update Gmail draft {draft_id} before send ({update_err}); sending directly...")
+
+                # Send Gmail draft
                 sent_res = gmail_client.users().drafts().send(
                     userId="me",
                     body={"id": draft_id}
