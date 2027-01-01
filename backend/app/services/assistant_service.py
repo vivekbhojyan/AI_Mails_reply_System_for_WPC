@@ -66,6 +66,22 @@ class AssistantService:
         await processed_emails_coll.insert_one(record)
 
         try:
+            # Fetch prior messages in the same thread for follow-up context
+            conversation_history: List[Dict[str, str]] = []
+            prior_context_hint = ""
+            if thread_id:
+                prior_emails = await processed_emails_coll.find(
+                    {"thread_id": thread_id, "message_id": {"$ne": message_id}}
+                ).sort("created_at", 1).to_list()
+                for prev in prior_emails[-3:]:
+                    prev_body = (prev.get("body") or "").strip()
+                    if prev_body:
+                        conversation_history.append({"role": "user", "content": prev_body[:800]})
+                    prev_resp = (prev.get("generated_response") or {}).get("response", "").strip()
+                    if prev_resp:
+                        conversation_history.append({"role": "assistant", "content": prev_resp[:1000]})
+                        prior_context_hint = prev_resp[:400]
+
             # 2. Analyze email (intent, questions, entities, injection check)
             analysis = email_analyzer.analyze_email(
                 subject=subject,
@@ -74,8 +90,10 @@ class AssistantService:
                 sender_name=clean_sender_name
             )
 
-            # 3. Retrieve RAG context chunks
-            questions_to_query = analysis.all_questions if analysis.all_questions else [subject]
+            # 3. Retrieve RAG context chunks (include thread context for follow-ups like "What are their prices?")
+            questions_to_query = list(analysis.all_questions) if analysis.all_questions else [subject]
+            if prior_context_hint:
+                questions_to_query.append(f"{analysis.primary_question} {prior_context_hint}")
             retrieved_chunks = rag_pipeline.retrieve_context(questions_to_query)
 
             # 4. Generate AI response
@@ -85,7 +103,8 @@ class AssistantService:
                 sender_name=clean_sender_name,
                 sender_email=sender,
                 analysis=analysis,
-                retrieved_chunks=retrieved_chunks
+                retrieved_chunks=retrieved_chunks,
+                conversation_history=conversation_history or None
             )
 
             # 5. Create Draft (if requested and human review not strictly blocking)

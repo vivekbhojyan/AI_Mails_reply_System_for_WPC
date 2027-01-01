@@ -199,7 +199,7 @@ class RAGPipeline:
         Retrieves relevant context chunks for a list of questions.
         Deduplicates chunks across questions and sorts by maximum relevance score.
         """
-        k = top_k or settings.TOP_K
+        k = max(top_k or settings.TOP_K, 8)
         threshold = similarity_threshold if similarity_threshold is not None else settings.SIMILARITY_THRESHOLD
 
         dedup_chunks: Dict[str, Dict[str, Any]] = {}
@@ -216,6 +216,6 @@ class RAGPipeline:
                     dedup_chunks[cid] = m
 
         sorted_matches = sorted(dedup_chunks.values(), key=lambda x: x["score"], reverse=True)
-        return sorted_matches[:k * 2]
+        return sorted_matches[:max(k + 4, 12)]
 
 rag_pipeline = RAGPipeline()
