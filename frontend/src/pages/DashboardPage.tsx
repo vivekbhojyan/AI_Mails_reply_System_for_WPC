@@ -27,6 +27,15 @@ import {
   DraftItem
 } from '../services/api';
 
+const parseUtcMs = (dateStr?: string): number => {
+  if (!dateStr) return 0;
+  const trimmed = dateStr.trim();
+  const hasZone = /([zZ]|[+-]\d{2}:?\d{2})$/.test(trimmed);
+  const iso = hasZone ? trimmed : `${trimmed.replace(' ', 'T')}Z`;
+  const ms = new Date(iso).getTime();
+  return Number.isNaN(ms) ? 0 : ms;
+};
+
 const formatISTTime = (dateStr?: string): string => {
   if (!dateStr) return 'Now';
   const trimmed = dateStr.trim();
@@ -178,13 +187,23 @@ export const DashboardPage: React.FC<{ onOpenSimulate?: () => void }> = () => {
   // Find pending drafts needing human review or one-click send
   const pendingDrafts = drafts.filter(d => !d.is_sent);
 
-  // Filter emails based on clicked stat card
-  const filteredEmails = emails.filter((email) => {
-    if (activeFilter === 'sent') return email.status === 'sent' || Boolean(email.is_answered);
-    if (activeFilter === 'drafts') return !email.is_answered && email.status !== 'sent' && email.status !== 'failed';
-    if (activeFilter === 'failed') return email.status === 'failed';
-    return true;
-  });
+  // Filter emails based on clicked stat card and sort by latest sent time (or received time if unsent)
+  const filteredEmails = emails
+    .filter((email) => {
+      if (activeFilter === 'sent') return email.status === 'sent' || Boolean(email.is_answered);
+      if (activeFilter === 'drafts') return !email.is_answered && email.status !== 'sent' && email.status !== 'failed';
+      if (activeFilter === 'failed') return email.status === 'failed';
+      return true;
+    })
+    .sort((a, b) => {
+      const aDraft = drafts.find(d => d.message_id === a.message_id);
+      const bDraft = drafts.find(d => d.message_id === b.message_id);
+      const aSent = a.sent_at || aDraft?.sent_at || ((a.is_answered || a.status === 'sent') ? a.updated_at : undefined);
+      const bSent = b.sent_at || bDraft?.sent_at || ((b.is_answered || b.status === 'sent') ? b.updated_at : undefined);
+      const aMs = parseUtcMs(aSent || a.created_at);
+      const bMs = parseUtcMs(bSent || b.created_at);
+      return bMs - aMs;
+    });
 
   const filterLabels: Record<'all' | 'sent' | 'drafts' | 'failed', string> = {
     all: 'All Emails',
