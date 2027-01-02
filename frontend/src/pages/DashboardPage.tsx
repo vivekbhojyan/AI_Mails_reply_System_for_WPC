@@ -27,6 +27,23 @@ import {
   DraftItem
 } from '../services/api';
 
+const formatISTTime = (dateStr?: string): string => {
+  if (!dateStr) return 'Now';
+  const trimmed = dateStr.trim();
+  // Backend stores UTC timestamps via datetime.utcnow() without a trailing 'Z';
+  // normalize to ISO UTC so JS converts accurately to Asia/Kolkata (+05:30).
+  const hasZone = /([zZ]|[+-]\d{2}:?\d{2})$/.test(trimmed);
+  const iso = hasZone ? trimmed : `${trimmed.replace(' ', 'T')}Z`;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return 'Now';
+  return d.toLocaleTimeString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+};
+
 export const DashboardPage: React.FC<{ onOpenSimulate?: () => void }> = () => {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [emails, setEmails] = useState<ProcessedEmail[]>([]);
@@ -365,7 +382,7 @@ export const DashboardPage: React.FC<{ onOpenSimulate?: () => void }> = () => {
 
                     <div className="text-[11px] text-slate-400 shrink-0 flex items-center space-x-1">
                       <Clock className="w-3 h-3" />
-                      <span>{email.created_at ? new Date(email.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Now'}</span>
+                      <span>{formatISTTime(email.created_at)}</span>
                     </div>
                   </div>
                 );
