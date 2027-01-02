@@ -246,6 +246,7 @@ class DraftService:
                     "status": "sent",
                     "is_answered": True,
                     "is_read": True,
+                    "sent_at": now,
                     "updated_at": now
                 }}
             )

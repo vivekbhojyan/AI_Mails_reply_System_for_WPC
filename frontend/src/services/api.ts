@@ -109,6 +109,7 @@ export interface ProcessedEmail {
   processing_time_ms?: number;
   created_at: string;
   updated_at: string;
+  sent_at?: string;
 }
 
 export interface DocumentItem {
@@ -141,6 +142,7 @@ export interface DraftItem {
   status: string;
   is_sent?: boolean;
   created_at: string;
+  sent_at?: string;
 }
 
 export interface DashboardStats {

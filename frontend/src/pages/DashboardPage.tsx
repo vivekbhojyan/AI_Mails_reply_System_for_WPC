@@ -380,9 +380,22 @@ export const DashboardPage: React.FC<{ onOpenSimulate?: () => void }> = () => {
                       </div>
                     </div>
 
-                    <div className="text-[11px] text-slate-400 shrink-0 flex items-center space-x-1">
-                      <Clock className="w-3 h-3" />
-                      <span>{formatISTTime(email.created_at)}</span>
+                    <div className="text-[11px] shrink-0 flex flex-col items-end gap-0.5">
+                      <span className="text-slate-400 flex items-center space-x-1" title="Received time (IST)">
+                        <Clock className="w-3 h-3" />
+                        <span>{formatISTTime(email.created_at)}</span>
+                      </span>
+                      {(() => {
+                        const matchedDraft = drafts.find(d => d.message_id === email.message_id);
+                        const sentTime = email.sent_at || matchedDraft?.sent_at;
+                        if (!sentTime && !(email.is_answered || email.status === 'sent')) return null;
+                        return (
+                          <span className="text-emerald-600 flex items-center space-x-1" title="Sent time (IST)">
+                            <Send className="w-2.5 h-2.5" />
+                            <span>{formatISTTime(sentTime || email.updated_at)}</span>
+                          </span>
+                        );
+                      })()}
                     </div>
                   </div>
                 );
